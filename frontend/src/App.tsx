@@ -139,6 +139,12 @@ export default function App() {
             onSelect={handleSelectTransition}
           />
         )}
+        {compareResult && (compareResult.already_closed_new_to_report?.length ?? 0) > 0 && (
+          <p className="text-xs text-gray-500 px-1" data-testid="already-closed-note">
+            {compareResult.already_closed_new_to_report!.length} homes were already closed when they first
+            appeared in the newer report, so they are not counted as newly closed.
+          </p>
+        )}
 
         {/* Community Filter */}
         {uploads.length > 0 && (
