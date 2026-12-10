@@ -21,6 +21,7 @@ export interface CompareResult {
   to_report: { date: string; filename: string };
   transitions: Transition[];
   summary: { from: string; to: string; count: number }[];
+  already_closed_new_to_report?: { record_number: string; address: string; status: string }[];
 }
 
 export interface Community {

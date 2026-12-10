@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import type { CompareResult } from './api'
 import App from './App'
 
@@ -31,30 +31,21 @@ beforeEach(() => {
 })
 
 describe('report snapshot synchronization', () => {
-  it('uses distinct dates and refreshes summary, board and counts after a same-date revision', async () => {
+  it('uses distinct dates and refreshes the board and counts after a same-date revision', async () => {
     render(<App />)
     await screen.findByText('Shellstone (4)')
-    await waitFor(() => expect(api.getCompare).toHaveBeenLastCalledWith('2026-09-25', '2026-10-01'))
-    expect(api.getKanban).toHaveBeenLastCalledWith(undefined, '2026-10-01', '2026-09-25')
-    const calls = api.getCompare.mock.calls.length
-    api.getCompare.mockResolvedValue(comparison(2))
+    await waitFor(() => expect(api.getKanban).toHaveBeenLastCalledWith(undefined, '2026-10-01', '2026-09-25'))
+    const calls = api.getKanban.mock.calls.length
     api.getCommunities.mockResolvedValue([{ name: 'Shellstone', count: 5, permits: [] }])
     fireEvent.click(screen.getByText('Fixture upload completed'))
     await screen.findByText('Shellstone (5)')
-    await waitFor(() => expect(api.getCompare.mock.calls.length).toBeGreaterThan(calls))
-    expect(screen.getByText('2', { selector: '[data-slot="badge"]' })).toBeInTheDocument()
+    await waitFor(() => expect(api.getKanban.mock.calls.length).toBeGreaterThan(calls))
   })
 
-  it('ignores an old comparison response after the selected report changes', async () => {
-    let resolveOld!: (value: CompareResult) => void
-    api.getCompare.mockImplementationOnce(() => new Promise<CompareResult>((resolve) => { resolveOld = resolve }))
+  it('shows the kanban lanes without a status change row above them', async () => {
     render(<App />)
-    await waitFor(() => expect(api.getCompare).toHaveBeenCalled())
-    api.getCompare.mockResolvedValue(comparison(2))
-    fireEvent.click(screen.getByText('2026-10-01-0.csv'))
-    await waitFor(() => expect(screen.getByText('2', { selector: '[data-slot="badge"]' })).toBeInTheDocument())
-    await act(async () => resolveOld(comparison(9)))
-    expect(screen.queryByText('9', { selector: '[data-slot="badge"]' })).not.toBeInTheDocument()
-    expect(screen.getByText('2', { selector: '[data-slot="badge"]' })).toBeInTheDocument()
+    await screen.findByText('Fixture board')
+    expect(screen.queryByText('Changes:')).not.toBeInTheDocument()
+    expect(api.getCompare).not.toHaveBeenCalled()
   })
 })
