@@ -1,17 +1,14 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { UploadZone } from "@/components/UploadZone";
 import { ReportSelector } from "@/components/ReportSelector";
-import { TransitionSummary } from "@/components/TransitionSummary";
 import { CommunityFilter } from "@/components/CommunityFilter";
 import { KanbanBoard } from "@/components/KanbanBoard";
-import { getUploads, getCompare, getKanban, getStreetMappings, deleteUpload, type Upload, type CompareResult } from "@/api";
+import { getUploads, getKanban, getStreetMappings, deleteUpload, type Upload } from "@/api";
 
 export default function App() {
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [fromDate, setFromDate] = useState<string | null>(null);
   const [toDate, setToDate] = useState<string | null>(null);
-  const [compareResult, setCompareResult] = useState<CompareResult | null>(null);
-  const [selectedTransition, setSelectedTransition] = useState<{ from: string; to: string } | null>(null);
   const [selectedCommunities, setSelectedCommunities] = useState<string[]>([]);
   const [legendFilter, setLegendFilter] = useState<"changed" | "new" | "backward" | null>(null);
   const [kanbanData, setKanbanData] = useState<any>(null);
@@ -26,7 +23,6 @@ export default function App() {
       refresh();
       setFromDate(null);
       setToDate(null);
-      setCompareResult(null);
     } catch (err) {
       alert("Failed to delete upload: " + err);
     }
@@ -50,14 +46,6 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    if (fromDate && toDate) {
-      getCompare(fromDate, toDate).then((result) => { if (active) setCompareResult(result); });
-    }
-    return () => { active = false; };
-  }, [fromDate, toDate, refreshKey]);
-
-  useEffect(() => {
-    let active = true;
     getKanban(selectedCommunities.length > 0 ? selectedCommunities : undefined, toDate || undefined, fromDate || undefined)
       .then((result) => { if (active) setKanbanData(result); });
     return () => { active = false; };
@@ -77,15 +65,6 @@ export default function App() {
   const handleSelectReports = (from: string, to: string) => {
     setFromDate(from);
     setToDate(to);
-    setSelectedTransition(null);
-  };
-
-  const handleSelectTransition = (from: string, to: string) => {
-    if (!from && !to) {
-      setSelectedTransition(null);
-    } else {
-      setSelectedTransition({ from, to });
-    }
   };
 
   const handleToggleCommunity = (community: string) => {
@@ -131,21 +110,6 @@ export default function App() {
           />
         </div>
 
-        {/* Transition Summary */}
-        {compareResult && compareResult.summary.length > 0 && (
-          <TransitionSummary
-            summary={compareResult.summary}
-            selected={selectedTransition}
-            onSelect={handleSelectTransition}
-          />
-        )}
-        {compareResult && (compareResult.already_closed_new_to_report?.length ?? 0) > 0 && (
-          <p className="text-xs text-gray-500 px-1" data-testid="already-closed-note">
-            {compareResult.already_closed_new_to_report!.length} homes were already closed when they first
-            appeared in the newer report, so they are not counted as newly closed.
-          </p>
-        )}
-
         {/* Community Filter */}
         {uploads.length > 0 && (
           <section className="space-y-3">
@@ -182,7 +146,7 @@ export default function App() {
         {kanbanData && (
           <KanbanBoard
             data={kanbanData}
-            selectedTransition={selectedTransition}
+            selectedTransition={null}
             legendFilter={legendFilter}
             onLegendFilter={handleLegendFilter}
           />
