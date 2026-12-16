@@ -3,6 +3,7 @@ import { UploadZone } from "@/components/UploadZone";
 import { ReportSelector } from "@/components/ReportSelector";
 import { CommunityFilter } from "@/components/CommunityFilter";
 import { KanbanBoard } from "@/components/KanbanBoard";
+import { ReportCheckNote } from "@/components/ReportCheckNote";
 import { getUploads, getKanban, getStreetMappings, deleteUpload, type Upload } from "@/api";
 
 export default function App() {
@@ -73,15 +74,10 @@ export default function App() {
     );
   };
 
-  const handleSelectAllLwr = () => {
+  const handleSelectAllLwr = (names: string[]) => {
     // If everything LWR is already selected, toggle off; otherwise select all
-    const allSelected = lwrCommunityNames.length > 0 &&
-      lwrCommunityNames.every((c) => selectedCommunities.includes(c));
-    if (allSelected) {
-      setSelectedCommunities([]);
-    } else {
-      setSelectedCommunities([...lwrCommunityNames]);
-    }
+    const allSelected = names.length > 0 && names.every((c) => selectedCommunities.includes(c));
+    setSelectedCommunities(allSelected ? [] : [...names]);
   };
 
   const handleLegendFilter = (filter: "changed" | "new" | "backward" | null) => {
@@ -109,6 +105,8 @@ export default function App() {
             onDelete={handleDeleteUpload}
           />
         </div>
+
+        <ReportCheckNote check={kanbanData?.report_check} />
 
         {/* Community Filter */}
         {uploads.length > 0 && (

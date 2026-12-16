@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from engine.orchestrator import ingest_csv, IngestionResult, update_all_permit_communities
 from engine.parser import ScopeFilter, normalize_street_community_map, resolve_community
 from engine.status import MILESTONE_ORDER, Milestone
-from engine.comparison import compare_reports, canonical_uploads, select_upload, snapshot_transitions
+from engine.comparison import compare_reports, canonical_uploads, report_check, select_upload, snapshot_transitions
 from engine.summary import build_transition_summary
 from store.sqlite_store import SQLiteStore
 from store.postgres_store import PostgresStore
@@ -51,7 +51,7 @@ def resolve_snapshot_communities(s: EventLogStore, permits: list):
     """Correct matching on read, without bulk rewriting customer records."""
     mapping = normalize_street_community_map(s.get_street_community_map())
     for permit in permits:
-        permit.community = resolve_community(permit.address, mapping)
+        permit.community = resolve_community(permit.address, mapping, permit.description)
     return permits
 
 
@@ -102,7 +102,12 @@ async def get_kanban(
         earlier = [u for u in uploads if latest_upload and u.report_date < latest_upload.report_date]
         baseline = earlier[-1] if earlier else None
     permits = s.get_snapshot(latest_upload.id) if latest_upload else []
-    changes = snapshot_transitions(s.get_snapshot(baseline.id), permits, baseline.report_date) if baseline else []
+    baseline_permits = s.get_snapshot(baseline.id) if baseline else []
+    changes = snapshot_transitions(baseline_permits, permits, baseline.report_date) if baseline else []
+    check = {
+        **report_check(baseline_permits, permits),
+        'from_date': baseline.report_date, 'to_date': latest_upload.report_date,
+    } if baseline else None
     permits = resolve_snapshot_communities(s, permits)
 
     if community:
@@ -160,6 +165,7 @@ async def get_kanban(
     return {
         "columns": list(columns.values()),
         "closed_sub_statuses": closed_sub_statuses,
+        "report_check": check,
         "latest_upload": {
             "id": latest_upload.id,
             "filename": latest_upload.filename,

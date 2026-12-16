@@ -24,6 +24,13 @@ export interface CompareResult {
   already_closed_new_to_report?: { record_number: string; address: string; status: string }[];
 }
 
+export interface ReportCheck {
+  from_date: string;
+  to_date: string;
+  only_in_newer: number;
+  only_in_older: number;
+}
+
 export interface Community {
   name: string;
   count: number;
@@ -91,7 +98,7 @@ export async function getCompare(fromDate: string, toDate: string): Promise<Comp
   return res.json();
 }
 
-export async function getKanban(communities?: string[], reportDate?: string, fromDate?: string): Promise<{ columns: KanbanColumn[]; latest_upload?: { filename: string; report_date: string } }> {
+export async function getKanban(communities?: string[], reportDate?: string, fromDate?: string): Promise<{ columns: KanbanColumn[]; report_check?: ReportCheck | null; latest_upload?: { filename: string; report_date: string } }> {
   const params = new URLSearchParams();
   if (communities && communities.length > 0) params.append("community", communities.join(","));
   if (reportDate) params.append("report_date", reportDate);

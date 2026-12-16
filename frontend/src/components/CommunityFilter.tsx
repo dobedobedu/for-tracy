@@ -29,7 +29,7 @@ export function CommunityFilter({
   onToggle,
   onClear,
   onSelectAllLwr,
-  lwrCommunityNames,
+  lwrCommunityNames: knownLwrNames,
 }: {
   refreshKey?: number;
   fromDate?: string;
@@ -37,7 +37,7 @@ export function CommunityFilter({
   selected: string[];
   onToggle: (community: string) => void;
   onClear: () => void;
-  onSelectAllLwr: () => void;
+  onSelectAllLwr: (names: string[]) => void;
   lwrCommunityNames: string[];
 }) {
   const [communities, setCommunities] = useState<Community[]>([]);
@@ -51,6 +51,9 @@ export function CommunityFilter({
     getCommunities(false, fromDate, toDate).then((result) => { if (active) setCommunities(result); });
     return () => { active = false; };
   }, [fromDate, toDate, refreshKey]);
+
+  // Only communities with permits in this report, not every street on the reference list.
+  const lwrCommunityNames = knownLwrNames.filter((name) => communities.some((c) => c.name === name));
 
   const isPinned = (name: string) => pinned.includes(name);
   const isHidden = (name: string) => hidden.includes(name);
@@ -143,9 +146,9 @@ export function CommunityFilter({
           type="button"
           data-testid="all-lakewood-ranch-chip"
           onClick={() => {
-            onSelectAllLwr();
+            onSelectAllLwr(lwrCommunityNames);
           }}
-          title="Select all 13 Lakewood Ranch communities"
+          title="Select all Lakewood Ranch communities in this report"
           className={`inline-flex items-center justify-center h-7 px-3 rounded-2xl border text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
             lwrCommunityNames.length > 0 &&
             lwrCommunityNames.every((c) => selected.includes(c)) &&
@@ -238,7 +241,7 @@ export function CommunityFilter({
             />
             <button
               onClick={() => {
-                onSelectAllLwr();
+                onSelectAllLwr(lwrCommunityNames);
                 setModalOpen(false);
               }}
               className="text-xs px-3 py-2 rounded border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium transition-colors whitespace-nowrap"

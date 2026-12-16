@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from engine.parser import parse_csv, ScopeFilter, ParsedRow, normalize_street_community_map
+from engine.parser import parse_csv, ScopeFilter, ParsedRow, normalize_street_community_map, resolve_community
 from engine.diff import detect_changes, DiffResult
 from engine.status import Milestone
 from engine.filename_parser import parse_report_date_from_filename
@@ -185,16 +185,9 @@ def _ingest_csv(
 
 
 def update_all_permit_communities(store: EventLogStore) -> None:
-    from engine.parser import extract_community
-    street_community_map = store.get_street_community_map()
-    normalized_map = normalize_street_community_map(street_community_map)
-
-    permits = store.get_all_permits()
-    for p in permits:
-        raw = extract_community(p.address)
-        key = raw.strip().upper()
-        communities = normalized_map.get(key)
-        new_community = " | ".join(communities) if communities else raw
+    normalized_map = normalize_street_community_map(store.get_street_community_map())
+    for p in store.get_all_permits():
+        new_community = resolve_community(p.address, normalized_map, p.description)
         if new_community != p.community:
             p.community = new_community
             store.upsert_permit(p)

@@ -56,7 +56,7 @@ def extract_community(address: str) -> str:
     # Accela annotates private-provider records before the address, sometimes
     # without a space before the house number. Preserve the original address
     # on ParsedRow; remove only this known annotation for street matching.
-    address = re.sub(r'^\*+PP\*+\s*', '', address.strip(), flags=re.IGNORECASE)
+    address = re.sub(r'^(?:\*+\s*PP\s*\*+|PP(?=\s+\d)|\*+)\s*', '', address.strip(), flags=re.IGNORECASE)
     # Take only the part before first comma if present
     street_part = address.split(",")[0].strip()
     words = street_part.split()
@@ -96,9 +96,29 @@ def normalize_street_community_map(mapping: dict[str, list[str]]) -> dict[str, l
     return normalized
 
 
+# How county descriptions refer to communities that share a street.
+COMMUNITY_HINTS = {
+    "WILD BLUE": re.compile(r"\bWB\b", re.IGNORECASE),
+    "SHELLSTONE": re.compile(r"\bSS6\d-\d+", re.IGNORECASE),
+}
+
+
+def narrow_shared_street(communities: list[str], description: str) -> list[str]:
+    """Pick the one community the permit description names, else keep them all."""
+    if len(communities) < 2 or not description:
+        return communities
+    named = [
+        c for c in communities
+        if c.upper() in description.upper()
+        or (c.upper() in COMMUNITY_HINTS and COMMUNITY_HINTS[c.upper()].search(description))
+    ]
+    return named if len(named) == 1 else communities
+
+
 def resolve_community(
     address: str,
     street_community_map: dict[str, list[str]] | None = None,
+    description: str = "",
 ) -> str:
     """Resolve the community for an address using the street→community mapping.
 
@@ -112,8 +132,8 @@ def resolve_community(
         key = raw.strip().upper()
         communities = street_community_map.get(key)
         if communities:
-            return " | ".join(communities)
-    return raw
+            return " | ".join(narrow_shared_street(communities, description))
+    return raw.upper()
 
 
 def parse_address(project_name: str) -> tuple[str, str]:
@@ -146,7 +166,7 @@ def parse_row(
         description = ""
 
     address, city_state_zip = parse_address(project_name)
-    community = resolve_community(address, street_community_map)
+    community = resolve_community(address, street_community_map, description)
     milestone = get_milestone(status)
     is_unrecognized = milestone == Milestone.UNRECOGNIZED and status != ""
 
