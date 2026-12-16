@@ -8,3 +8,4 @@ __pycache__
 .uv
 _uv
 .env*
+.vercel_python_packages
